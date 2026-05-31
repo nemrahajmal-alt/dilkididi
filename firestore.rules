@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net of Default-Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definitions & Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validator definitions
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['nickname', 'vibe', 'streak', 'lastActive', 'badges', 'isPremium', 'gemsCount'])
+        && data.keys().size() <= 11
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 32
+        && data.vibe is string && data.vibe.size() <= 64
+        && data.streak is int && data.streak >= 0
+        && data.lastActive is string
+        && data.badges is list
+        && data.isPremium is bool
+        && data.gemsCount is int && data.gemsCount >= 0;
+    }
+
+    function isValidConfession(data) {
+      return data.keys().hasAll(['id', 'text', 'createdAt', 'reactions'])
+        && data.keys().size() == 4
+        && data.id is string && isValidId(data.id)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 300
+        && data.createdAt is string
+        && data.reactions is map
+        && data.reactions.keys().hasAll(['cry', 'laugh', 'heart', 'help'])
+        && data.reactions.keys().size() == 4
+        && data.reactions.cry is int && data.reactions.cry >= 0
+        && data.reactions.laugh is int && data.reactions.laugh >= 0
+        && data.reactions.heart is int && data.reactions.heart >= 0
+        && data.reactions.help is int && data.reactions.help >= 0;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['id', 'text', 'author', 'createdAt'])
+        && data.keys().size() == 4
+        && data.id is string && isValidId(data.id)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 200
+        && data.author is string && data.author.size() <= 64
+        && data.createdAt is string;
+    }
+
+    // Match patterns
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      // Profile registration & profile updates are protected
+      allow create, update: if isOwner(userId) && isValidUserProfile(incoming());
+    }
+
+    match /confessions/{confId} {
+      allow read, list: if true;
+      allow create: if isValidId(confId) && isValidConfession(incoming());
+      // Updates are strictly limited to updating reacting tallies to defend main text integrity
+      allow update: if isValidConfession(incoming()) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])
+        && incoming().id == existing().id
+        && incoming().text == existing().text
+        && incoming().createdAt == existing().createdAt;
+    }
+
+    match /confessions/{confId}/comments/{commentId} {
+      allow read, list: if true;
+      allow create: if isValidId(confId) && isValidId(commentId) && isValidComment(incoming());
+    }
+  }
+}

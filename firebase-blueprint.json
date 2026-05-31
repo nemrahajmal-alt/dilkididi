@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile state containing nickname, preferences, badges, virtual stats, and premium status",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID pointing to auth.uid" },
+        "nickname": { "type": "string", "description": "Selected friendly display name (bestie)" },
+        "vibe": { "type": "string", "description": "Current mood energy setting" },
+        "streak": { "type": "integer", "description": "Count of consecutive active days" },
+        "lastActive": { "type": "string", "format": "date-time", "description": "ISO timestamp indicating when user last used the app" },
+        "badges": { "type": "array", "description": "List of string badges achieved" },
+        "favDrama": { "type": "string", "description": "Selected favorite Pakistani drama" },
+        "favBtsMember": { "type": "string", "description": "Selected favorite BTS member bias" },
+        "isPremium": { "type": "boolean", "description": "Flag indicating if user has purchased premium crown access" },
+        "gemsCount": { "type": "integer", "description": "Current virtual sweet gems count" },
+        "unlockedContent": { "type": "array", "description": "IDs of unlocked premium quizzes/games" }
+      },
+      "required": ["nickname", "vibe", "streak", "lastActive", "badges", "isPremium", "gemsCount"]
+    },
+    "Confession": {
+      "title": "Confession",
+      "description": "An anonymous gossip card with user reactions and metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique confession record identifier" },
+        "text": { "type": "string", "description": "Anonymized shared text story up to 240 symbols" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ISO timestamp of date created" },
+        "reactions": { "type": "object", "description": "Reaction tallies for emojis: cry, laugh, heart, help" }
+      },
+      "required": ["id", "text", "createdAt", "reactions"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment posted under an anonymous confession card",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique comment record identifier" },
+        "text": { "type": "string", "description": "Text content of comment" },
+        "author": { "type": "string", "description": "Pseudonymous identity of commenting author" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ISO timestamp of date created" }
+      },
+      "required": ["id", "text", "author", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User specific accounts for streaks and virtual items"
+    },
+    "/confessions/{confId}": {
+      "schema": "Confession",
+      "description": "Public anonymous confessions list"
+    },
+    "/confessions/{confId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments nested within confessions"
+    }
+  }
+}

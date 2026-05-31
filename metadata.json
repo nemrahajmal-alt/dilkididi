@@ -1,0 +1,6 @@
+{
+  "name": "DilKiDidi",
+  "description": "Your Pakistani AI Bestie! Discuss dramas, fangirl over BTS, play addictive mini-games, and take hilarious desi quizzes. Developed by Nimra Ajmal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
